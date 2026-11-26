@@ -1,3 +1,8 @@
 node_modules
 .env
 .dist
+dist
+server/uploads/
+*.db
+*.db-journal
+.env.local

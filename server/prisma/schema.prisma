@@ -1,0 +1,135 @@
+// Banco Digital Inteligente de Proyectos de Residencia Profesional - ITSAL
+// SQLite no soporta enums: roles y estados son String y se validan con
+// las constantes de src/domain/constants.js.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  nombre       String
+  email        String   @unique
+  passwordHash String
+  rol          String
+  carrera      String?
+  departamento String?
+  organismo    String?
+  perfil       String? // habilidades e intereses (estudiantes)
+  createdAt    DateTime @default(now())
+
+  proyectosCreados    Project[]      @relation("CreadoPor")
+  proyectosPropuestos Project[]      @relation("AsesorPropuesto")
+  proyectosAsesorados Project[]      @relation("AsesorAsignado")
+  postulaciones       Application[]
+  revisiones          Revision[]
+  notificaciones      Notification[]
+}
+
+model Project {
+  id                  Int      @id @default(autoincrement())
+  folio               String   @unique
+  titulo              String
+  tipo                String // interno | externo
+  departamento        String?
+  organismo           String?
+  area                String
+  carrerasObjetivo    String // arreglo JSON de carreras
+  perfilRequerido     String
+  numEstudiantes      Int
+  objetivo            String
+  planteamiento       String
+  justificacion       String
+  alcances            String
+  limitaciones        String
+  actividades         String
+  resultadosEsperados String
+  estado              String   @default("registrado")
+  revisadoVinculacion Boolean  @default(false)
+  validadoDivision    Boolean  @default(false)
+  periodo             String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  creadoPorId       Int
+  creadoPor         User  @relation("CreadoPor", fields: [creadoPorId], references: [id])
+  asesorPropuestoId Int?
+  asesorPropuesto   User? @relation("AsesorPropuesto", fields: [asesorPropuestoId], references: [id])
+  asesorAsignadoId  Int?
+  asesorAsignado    User? @relation("AsesorAsignado", fields: [asesorAsignadoId], references: [id])
+
+  adjuntos      Attachment[]
+  postulaciones Application[]
+  revisiones    Revision[]
+  constancia    Certificate?
+
+  @@index([estado])
+}
+
+model Attachment {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nombre    String
+  ruta      String
+  mime      String
+  tamano    Int
+  createdAt DateTime @default(now())
+}
+
+model Application {
+  id           Int      @id @default(autoincrement())
+  projectId    Int
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  estudianteId Int
+  estudiante   User     @relation(fields: [estudianteId], references: [id])
+  estado       String   @default("pendiente") // pendiente | aceptada | rechazada
+  motivacion   String?
+  afinidad     Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([projectId, estudianteId])
+}
+
+model Revision {
+  id             Int      @id @default(autoincrement())
+  projectId      Int
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  autorId        Int
+  autor          User     @relation(fields: [autorId], references: [id])
+  accion         String
+  estadoAnterior String?
+  estadoNuevo    String
+  observaciones  String?
+  createdAt      DateTime @default(now())
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  asunto    String
+  cuerpo    String
+  enviado   Boolean  @default(false)
+  leida     Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model FolioCounter {
+  anio   Int @id
+  ultimo Int
+}
+
+model Certificate {
+  id         Int      @id @default(autoincrement())
+  projectId  Int      @unique
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  codigo     String   @unique
+  emitidaEn  DateTime @default(now())
+}
