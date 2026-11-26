@@ -10,6 +10,9 @@ export const env = {
   jwtSecret: jwtSecret || 'solo-para-desarrollo',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   publicBaseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:5173',
+  // Muestra las cuentas de demostración en el login y evita enviar correos reales.
+  demoMode: process.env.DEMO_MODE === 'true',
+  dominioInstitucional: (process.env.INSTITUTIONAL_DOMAIN || 'salinacruz.tecnm.mx').toLowerCase(),
   ai: {
     url: process.env.AI_PROVIDER_URL || '',
     key: process.env.AI_API_KEY || '',

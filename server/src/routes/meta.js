@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
+import { env } from '../config/env.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
   ROL_LABELS,
@@ -13,6 +14,7 @@ import {
   MAX_ESTUDIANTES_POR_PROYECTO,
   periodoActual,
 } from '../domain/constants.js';
+import { DEMO_ACCOUNTS } from '../domain/demoAccounts.js';
 
 const router = Router();
 
@@ -30,6 +32,9 @@ router.get('/', (_req, res) => {
       areas: AREAS,
       maxEstudiantes: MAX_ESTUDIANTES_POR_PROYECTO,
       periodoActual: periodoActual(),
+      dominioInstitucional: env.dominioInstitucional,
+      // Solo en modo demo se envían las cuentas de acceso rápido.
+      cuentasDemo: env.demoMode ? DEMO_ACCOUNTS : null,
     },
   });
 });
@@ -37,7 +42,7 @@ router.get('/', (_req, res) => {
 router.get('/docentes', requireAuth, async (_req, res) => {
   const docentes = await prisma.user.findMany({
     where: { rol: 'docente' },
-    select: { id: true, nombre: true, departamento: true },
+    select: { id: true, nombre: true, departamento: true, carrera: true },
     orderBy: { nombre: 'asc' },
   });
   res.json({ data: docentes });

@@ -25,6 +25,24 @@ export async function requireAuth(req, _res, next) {
   next();
 }
 
+/**
+ * Para rutas públicas: si llega un token válido carga req.user; si no
+ * hay token o no es válido, continúa como visitante (req.user = null).
+ */
+export async function optionalAuth(req, _res, next) {
+  req.user = null;
+  const [esquema, token] = (req.headers.authorization || '').split(' ');
+  if (esquema === 'Bearer' && token) {
+    try {
+      const payload = jwt.verify(token, env.jwtSecret);
+      req.user = await prisma.user.findUnique({ where: { id: Number(payload.sub) } });
+    } catch {
+      /* token inválido o expirado: se trata como visitante */
+    }
+  }
+  next();
+}
+
 /** Permite el paso solo a los roles indicados. Usar después de requireAuth. */
 export const requireRole =
   (...roles) =>

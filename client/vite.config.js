@@ -7,6 +7,6 @@ export default defineConfig({
   server: {
     host: true, // accesible desde el celular en la misma red
     port: 5173,
-    proxy: { '/api': 'http://localhost:4000' },
+    proxy: { '/api': { target: 'http://localhost:4000', xfwd: true } },
   },
 });

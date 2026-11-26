@@ -72,39 +72,43 @@ export const ACCION_LABELS = {
   observar: 'Agregó una observación',
 };
 
-// Lista provisional; ajustar con la oferta oficial de ITSAL.
+// Carreras de ITSAL (nombres cortos, tal como se usan en el instituto).
 export const CARRERAS = [
-  'Ingeniería en Sistemas Computacionales',
-  'Ingeniería Industrial',
-  'Ingeniería Mecánica',
-  'Ingeniería Electromecánica',
-  'Ingeniería Química',
-  'Ingeniería en Gestión Empresarial',
-  'Ingeniería Civil',
-  'Arquitectura',
-  'Contador Público',
+  'TICS',
+  'Mecánica',
+  'Electrónica',
+  'Química',
+  'Ferroviaria',
+  'Administración de Empresas',
+  'Gestión Empresarial',
+  'Acuicultura',
 ];
 
-// Lista provisional de departamentos académicos.
-export const DEPARTAMENTOS = [
-  'Sistemas y Computación',
-  'Ingeniería Industrial',
-  'Metal-Mecánica',
-  'Ingeniería Química y Bioquímica',
-  'Ciencias Económico-Administrativas',
-  'Ciencias de la Tierra',
-];
+// Agrupación provisional de carreras por departamento académico.
+export const DEPARTAMENTO_CARRERAS = {
+  'Sistemas y Computación': ['TICS'],
+  'Eléctrica y Electrónica': ['Electrónica'],
+  'Metal-Mecánica': ['Mecánica', 'Ferroviaria'],
+  'Química y Bioquímica': ['Química'],
+  'Ciencias del Mar': ['Acuicultura'],
+  'Ciencias Económico-Administrativas': ['Administración de Empresas', 'Gestión Empresarial'],
+};
+export const DEPARTAMENTOS = Object.keys(DEPARTAMENTO_CARRERAS);
+
+export const departamentoDeCarrera = (carrera) =>
+  DEPARTAMENTOS.find((d) => DEPARTAMENTO_CARRERAS[d].includes(carrera)) ?? null;
 
 export const AREAS = [
   'Desarrollo de software',
-  'Redes e infraestructura',
+  'Redes y telecomunicaciones',
   'Ciencia de datos',
-  'Procesos industriales',
-  'Calidad y mejora continua',
+  'Electrónica y automatización',
   'Energía y mantenimiento',
+  'Procesos industriales',
+  'Transporte ferroviario',
+  'Acuicultura y pesca',
   'Medio ambiente',
-  'Construcción e infraestructura',
-  'Diseño arquitectónico',
+  'Calidad y mejora continua',
   'Administración y finanzas',
 ];
 

@@ -2,6 +2,7 @@
 const STAFF = ['jefatura', 'vinculacion', 'division_estudios'];
 
 export function navItems(rol) {
+  if (!rol) return [{ to: '/catalogo', label: 'Catálogo de proyectos' }];
   if (rol === 'estudiante') {
     return [
       { to: '/catalogo', label: 'Catálogo' },

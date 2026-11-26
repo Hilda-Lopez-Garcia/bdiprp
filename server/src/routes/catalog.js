@@ -1,18 +1,21 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { optionalAuth } from '../middleware/auth.js';
 import { ESTADOS as E, ROLES as R, TIPOS } from '../domain/constants.js';
 import { serializeProject } from '../services/projectSerializer.js';
 
+// Catálogo público: cualquiera ve los proyectos publicados.
 const router = Router();
-router.use(requireAuth);
+router.use(optionalAuth);
 
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 // Catálogo de proyectos publicados. Filtros: q, carrera, departamento, area, tipo, organismo.
+// Un estudiante solo recibe los proyectos dirigidos a su carrera (se ignora ?carrera).
 router.get('/', async (req, res) => {
+  const esEstudiante = req.user?.rol === R.ESTUDIANTE;
   const q = texto(req.query.q);
-  const carrera = texto(req.query.carrera);
+  const carrera = esEstudiante ? (req.user.carrera ?? '__sin_carrera__') : texto(req.query.carrera);
   const departamento = texto(req.query.departamento);
   const area = texto(req.query.area);
   const tipo = Object.values(TIPOS).includes(req.query.tipo) ? req.query.tipo : null;
@@ -35,7 +38,6 @@ router.get('/', async (req, res) => {
     });
   }
 
-  const esEstudiante = req.user.rol === R.ESTUDIANTE;
   const proyectos = await prisma.project.findMany({
     where,
     include: {

@@ -15,7 +15,10 @@ model User {
   id           Int      @id @default(autoincrement())
   nombre       String
   email        String   @unique
-  passwordHash String
+  matricula    String?  @unique // estudiantes: "L" + dígitos, p. ej. L231020101
+  passwordHash String // bcrypt del NIP (4 dígitos) o de la contraseña (externos)
+  intentosFallidos Int       @default(0)
+  bloqueadoHasta   DateTime?
   rol          String
   carrera      String?
   departamento String?

@@ -9,6 +9,9 @@ import { errorHandler, notFoundApi } from './middleware/errors.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // El proxy de Vite (localhost) envía X-Forwarded-For: así req.ip es la IP real
+  // del cliente y el límite de intentos por IP no se comparte entre todos.
+  app.set('trust proxy', 'loopback');
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => res.json({ data: { ok: true } }));

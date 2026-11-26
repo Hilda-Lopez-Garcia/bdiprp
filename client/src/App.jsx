@@ -10,6 +10,7 @@ import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
 import MyApplicationsPage from './pages/MyApplicationsPage.jsx';
 import { homePath } from './navigation.js';
 
+/** Exige sesión (y opcionalmente un rol). Sin sesión manda al login y luego regresa. */
 function RequireAuth({ roles, children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -19,9 +20,15 @@ function RequireAuth({ roles, children }) {
   return children;
 }
 
+/** Espera a saber si hay sesión antes de dibujar una página pública. */
+function WaitAuth({ children }) {
+  const { loading } = useAuth();
+  return loading ? <FullPageLoader /> : children;
+}
+
 function Home() {
   const { user } = useAuth();
-  return <Navigate to={homePath(user.rol)} replace />;
+  return <Navigate to={user ? homePath(user.rol) : '/catalogo'} replace />;
 }
 
 function NotFound() {
@@ -35,19 +42,24 @@ function NotFound() {
 }
 
 const GESTION = ['docente', 'externo', 'jefatura', 'vinculacion', 'division_estudios'];
+const REGISTRAN = ['docente', 'externo'];
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route element={<RequireAuth><Layout /></RequireAuth>}>
+      <Route path="/login" element={<WaitAuth><LoginPage /></WaitAuth>} />
+      <Route element={<WaitAuth><Layout /></WaitAuth>}>
         <Route index element={<Home />} />
+
+        {/* Públicas */}
         <Route path="catalogo" element={<CatalogPage />} />
+        <Route path="proyectos/:id" element={<ProjectDetailPage />} />
+
+        {/* Con sesión */}
         <Route path="mis-postulaciones" element={<RequireAuth roles={['estudiante']}><MyApplicationsPage /></RequireAuth>} />
         <Route path="proyectos" element={<RequireAuth roles={GESTION}><ProjectsPage /></RequireAuth>} />
-        <Route path="proyectos/nuevo" element={<RequireAuth roles={['docente', 'externo']}><ProjectFormPage /></RequireAuth>} />
-        <Route path="proyectos/:id" element={<ProjectDetailPage />} />
-        <Route path="proyectos/:id/editar" element={<RequireAuth roles={['docente', 'externo']}><ProjectFormPage /></RequireAuth>} />
+        <Route path="proyectos/nuevo" element={<RequireAuth roles={REGISTRAN}><ProjectFormPage /></RequireAuth>} />
+        <Route path="proyectos/:id/editar" element={<RequireAuth roles={REGISTRAN}><ProjectFormPage /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

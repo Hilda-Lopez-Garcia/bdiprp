@@ -1,39 +1,42 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMeta } from '../context/MetaContext.jsx';
 import { ErrorMessage, Spinner } from '../components/Feedback.jsx';
 import { homePath } from '../navigation.js';
 
-// Cuentas del seed para la demostración del hackathon.
-const DEMO = [
-  { email: 'estudiante@itsal.test', rol: 'estudiante' },
-  { email: 'docente@itsal.test', rol: 'docente' },
-  { email: 'jefatura@itsal.test', rol: 'jefatura' },
-  { email: 'externo@itsal.test', rol: 'externo' },
-  { email: 'vinculacion@itsal.test', rol: 'vinculacion' },
-  { email: 'division@itsal.test', rol: 'division_estudios' },
-];
-const DEMO_PASSWORD = 'demo2026';
+/**
+ * Las cuentas institucionales (matrícula o correo del dominio) usan NIP de 4
+ * dígitos; los organismos externos usan contraseña. Misma regla que el servidor.
+ */
+function usaNip(identificador, dominio) {
+  const v = identificador.trim().toLowerCase();
+  if (!v) return true;
+  if (/^l?\d{8,10}$/.test(v)) return true;
+  return v.endsWith(`@${dominio}`);
+}
 
 export default function LoginPage() {
   const { user, login } = useAuth();
   const meta = useMeta();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [identificador, setIdentificador] = useState('');
+  const [credencial, setCredencial] = useState('');
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
 
-  if (user) return <Navigate to={homePath(user.rol)} replace />;
+  const destino = (u) => location.state?.from || homePath(u.rol);
+  if (user) return <Navigate to={destino(user)} replace />;
 
-  async function entrar(correo, clave) {
+  const nip = usaNip(identificador, meta.dominioInstitucional);
+
+  async function entrar(id, cred) {
     setError(null);
     setEnviando(true);
     try {
-      const u = await login(correo, clave);
-      navigate(location.state?.from || homePath(u.rol), { replace: true });
+      const u = await login(id, cred);
+      navigate(destino(u), { replace: true });
     } catch (e) {
       setError(e);
       setEnviando(false);
@@ -51,6 +54,9 @@ export default function LoginPage() {
           Docentes y organismos registran proyectos, las jefaturas los aprueban y los estudiantes encuentran el que
           mejor se ajusta a su perfil.
         </p>
+        <Link to="/catalogo" className="mt-6 inline-block text-sm font-semibold text-white underline underline-offset-4">
+          Ver el catálogo sin iniciar sesión
+        </Link>
       </section>
 
       <section className="flex flex-1 items-start justify-center rounded-t-3xl bg-slate-50 px-4 py-8 lg:items-center lg:rounded-none">
@@ -60,18 +66,29 @@ export default function LoginPage() {
             className="mt-5 space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              entrar(email, password);
+              entrar(identificador, credencial);
             }}
           >
             <div>
-              <label htmlFor="email" className="label">Correo</label>
-              <input id="email" type="email" autoComplete="email" required className="input"
-                value={email} onChange={(e) => setEmail(e.target.value)} />
+              <label htmlFor="identificador" className="label">Matrícula o correo</label>
+              <input id="identificador" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                required className="input" value={identificador}
+                onChange={(e) => setIdentificador(e.target.value)}
+                aria-describedby="identificador-ayuda" />
+              <p id="identificador-ayuda" className="mt-1 text-xs text-slate-500">
+                Estudiantes: L231020101 o L231020101@{meta.dominioInstitucional}
+              </p>
             </div>
             <div>
-              <label htmlFor="password" className="label">Contraseña</label>
-              <input id="password" type="password" autoComplete="current-password" required className="input"
-                value={password} onChange={(e) => setPassword(e.target.value)} />
+              <label htmlFor="credencial" className="label">{nip ? 'NIP (4 dígitos)' : 'Contraseña'}</label>
+              {nip ? (
+                <input id="credencial" key="nip" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4}
+                  autoComplete="current-password" required className="input tracking-[0.5em]"
+                  value={credencial} onChange={(e) => setCredencial(e.target.value.replace(/\D/g, ''))} />
+              ) : (
+                <input id="credencial" key="password" type="password" autoComplete="current-password" required
+                  className="input" value={credencial} onChange={(e) => setCredencial(e.target.value)} />
+              )}
             </div>
             <ErrorMessage error={error} />
             <button type="submit" className="btn btn-primary w-full" disabled={enviando}>
@@ -80,18 +97,20 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-8">
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Cuentas de demostración</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {DEMO.map((d) => (
-                <button key={d.email} type="button" disabled={enviando}
-                  className="btn btn-secondary justify-start px-3 py-2 text-left text-xs font-medium"
-                  onClick={() => entrar(d.email, DEMO_PASSWORD)}>
-                  {meta.roles[d.rol]}
-                </button>
-              ))}
+          {meta.cuentasDemo && (
+            <div className="mt-8">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Modo demo · accesos rápidos</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {meta.cuentasDemo.map((d) => (
+                  <button key={d.identificador} type="button" disabled={enviando}
+                    className="btn btn-secondary justify-start px-3 py-2 text-left text-xs font-medium"
+                    onClick={() => entrar(d.identificador, d.credencial)}>
+                    {meta.roles[d.rol]}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
     </div>

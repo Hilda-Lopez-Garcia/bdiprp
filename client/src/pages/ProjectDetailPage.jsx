@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { useApi } from '../hooks/useApi.js';
 import { useMeta } from '../context/MetaContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { ActionsPanel } from '../components/ActionsPanel.jsx';
 import { ErrorMessage, FullPageLoader, Spinner } from '../components/Feedback.jsx';
@@ -82,11 +83,12 @@ export default function ProjectDetailPage() {
           </section>
 
           {p.postulaciones.length > 0 && <Postulaciones project={p} />}
-          <Historial revisiones={p.revisiones} />
+          {p.revisiones.length > 0 && <Historial revisiones={p.revisiones} />}
         </div>
 
         <aside className="order-first space-y-6 lg:order-none lg:sticky lg:top-24 lg:self-start">
           {(p.puedePostularse || p.miPostulacion) && <Postularme project={p} onDone={reload} />}
+          {!p.miPostulacion && p.motivoNoPostulable && <NoPostulable project={p} />}
           <ActionsPanel project={p} onUpdated={actualizar} />
 
           <section className="card p-5">
@@ -124,6 +126,30 @@ function Dato({ label, children }) {
       <dt className="text-slate-500">{label}</dt>
       <dd className="mt-0.5 text-slate-900">{children}</dd>
     </div>
+  );
+}
+
+function NoPostulable({ project }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) {
+    return (
+      <section className="card border-brand-200 p-5">
+        <h2 className="font-semibold">¿Te interesa este proyecto?</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Inicia sesión con tu matrícula y NIP para postularte. Está dirigido a: {project.carrerasObjetivo.join(', ')}.
+        </p>
+        <Link to="/login" state={{ from: location.pathname }} className="btn btn-primary mt-4 w-full">
+          Iniciar sesión para postularme
+        </Link>
+      </section>
+    );
+  }
+  return (
+    <section className="card p-5">
+      <h2 className="font-semibold">No puedes postularte</h2>
+      <p className="mt-1 text-sm text-slate-600">{project.motivoNoPostulable}</p>
+    </section>
   );
 }
 

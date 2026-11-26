@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.js';
 import {
   ROLES as R,
   ROLES_STAFF,
@@ -16,10 +16,11 @@ import {
 } from '../domain/constants.js';
 import { availableActions, registerProject, transition } from '../services/projectWorkflow.js';
 import { serializeProject } from '../services/projectSerializer.js';
+import { apply, motivoNoPostulable } from '../services/applications.js';
 import { HttpError } from '../utils/httpError.js';
 
+// Solo GET /:id es público (proyectos publicados). Todo lo demás exige sesión.
 const router = Router();
-router.use(requireAuth);
 
 const texto = (min, campo) =>
   z.string().trim().min(min, { message: `${campo}: escribe al menos ${min} caracteres.` }).max(4000);
@@ -70,6 +71,7 @@ function esResponsable(p, u) {
 }
 
 function puedeVer(p, u) {
+  if (!u) return p.estado === E.PUBLICADO; // visitante: solo catálogo público
   if (ROLES_STAFF.includes(u.rol) || esResponsable(p, u)) return true;
   if (u.rol === R.DOCENTE) return ESTADOS_VISIBLES_DOCENTES.includes(p.estado);
   if (u.rol === R.ESTUDIANTE) {
@@ -106,20 +108,23 @@ async function cargarProyecto(id) {
   return p;
 }
 
-/** Detalle filtrado según quién lo pide. */
+/** Detalle filtrado según quién lo pide (u = null para visitantes). */
 function detalleParaUsuario(p, u) {
   const base = serializeProject(p);
-  const veTodo = ROLES_STAFF.includes(u.rol) || esResponsable(p, u);
+  const veTodo = Boolean(u) && (ROLES_STAFF.includes(u.rol) || esResponsable(p, u));
+  const bloqueo = motivoNoPostulable(p, u, p.postulaciones);
+  const interesaPostular = !u || u.rol === R.ESTUDIANTE;
   return {
     ...base,
     postulaciones: veTodo ? p.postulaciones : [],
-    miPostulacion: p.postulaciones.find((a) => a.estudianteId === u.id) ?? null,
-    acciones: availableActions(p, u),
-    puedeEditar: p.creadoPorId === u.id && p.estado === E.REGISTRADO,
-    puedePostularse:
-      u.rol === R.ESTUDIANTE &&
-      p.estado === E.PUBLICADO &&
-      !p.postulaciones.some((a) => a.estudianteId === u.id),
+    revisiones: u ? p.revisiones : [],
+    miPostulacion: u ? (p.postulaciones.find((a) => a.estudianteId === u.id) ?? null) : null,
+    acciones: u ? availableActions(p, u) : [],
+    puedeEditar: Boolean(u) && p.creadoPorId === u.id && p.estado === E.REGISTRADO,
+    puedePostularse: !bloqueo,
+    // Se muestra al visitante o al estudiante cuando el proyecto sigue abierto.
+    motivoNoPostulable:
+      bloqueo && interesaPostular && p.estado === E.PUBLICADO ? bloqueo.message : null,
   };
 }
 
@@ -130,7 +135,7 @@ const idParam = (req) => {
 };
 
 // Lista para bandejas de trabajo (staff) o "Mis proyectos" (docente/externo).
-router.get('/', requireRole(R.DOCENTE, R.EXTERNO, ...ROLES_STAFF), async (req, res) => {
+router.get('/', requireAuth, requireRole(R.DOCENTE, R.EXTERNO, ...ROLES_STAFF), async (req, res) => {
   const u = req.user;
   const where = {};
   if (u.rol === R.DOCENTE) {
@@ -155,7 +160,7 @@ router.get('/', requireRole(R.DOCENTE, R.EXTERNO, ...ROLES_STAFF), async (req, r
   res.json({ data: proyectos.map(({ postulaciones, ...p }) => serializeProject({ ...p, postulaciones })) });
 });
 
-router.post('/', requireRole(R.DOCENTE, R.EXTERNO), async (req, res) => {
+router.post('/', requireAuth, requireRole(R.DOCENTE, R.EXTERNO), async (req, res) => {
   const u = req.user;
   const datos = datosDesdeFormulario(req.body, u);
   await validarAsesor(datos.asesorPropuestoId);
@@ -171,13 +176,13 @@ router.post('/', requireRole(R.DOCENTE, R.EXTERNO), async (req, res) => {
   res.status(201).json({ data: { id: proyecto.id, folio: proyecto.folio } });
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuth, async (req, res) => {
   const p = await cargarProyecto(idParam(req));
   if (!puedeVer(p, req.user)) throw new HttpError(404, 'Proyecto no encontrado.');
   res.json({ data: detalleParaUsuario(p, req.user) });
 });
 
-router.put('/:id', requireRole(R.DOCENTE, R.EXTERNO), async (req, res) => {
+router.put('/:id', requireAuth, requireRole(R.DOCENTE, R.EXTERNO), async (req, res) => {
   const id = idParam(req);
   const p = await prisma.project.findUnique({ where: { id } });
   if (!p || p.creadoPorId !== req.user.id) throw new HttpError(404, 'Proyecto no encontrado.');
@@ -202,7 +207,7 @@ const transitionSchema = z.object({
   estudianteIds: z.array(z.coerce.number().int()).optional(),
 });
 
-router.post('/:id/transitions', async (req, res) => {
+router.post('/:id/transitions', requireAuth, async (req, res) => {
   const id = idParam(req);
   const { accion, ...input } = transitionSchema.parse(req.body ?? {});
   await transition(id, accion, req.user, input);
@@ -214,21 +219,10 @@ const postulacionSchema = z.object({
   motivacion: z.string().trim().max(1000).optional().nullable(),
 });
 
-router.post('/:id/applications', requireRole(R.ESTUDIANTE), async (req, res) => {
+router.post('/:id/applications', requireAuth, requireRole(R.ESTUDIANTE), async (req, res) => {
   const id = idParam(req);
   const { motivacion } = postulacionSchema.parse(req.body ?? {});
-  const p = await prisma.project.findUnique({ where: { id } });
-  if (!p) throw new HttpError(404, 'Proyecto no encontrado.');
-  if (p.estado !== E.PUBLICADO) {
-    throw new HttpError(409, 'Este proyecto ya no recibe postulaciones.');
-  }
-  const existente = await prisma.application.findUnique({
-    where: { projectId_estudianteId: { projectId: id, estudianteId: req.user.id } },
-  });
-  if (existente) throw new HttpError(409, 'Ya te postulaste a este proyecto.');
-  const postulacion = await prisma.application.create({
-    data: { projectId: id, estudianteId: req.user.id, motivacion: motivacion || null },
-  });
+  const postulacion = await apply(id, req.user, motivacion);
   res.status(201).json({ data: postulacion });
 });
 

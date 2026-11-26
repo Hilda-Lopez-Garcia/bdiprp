@@ -30,6 +30,6 @@ export function serializeProject(p) {
 
 export function publicUser(u) {
   if (!u) return null;
-  const { passwordHash, ...resto } = u;
+  const { passwordHash, intentosFallidos, bloqueadoHasta, ...resto } = u;
   return resto;
 }

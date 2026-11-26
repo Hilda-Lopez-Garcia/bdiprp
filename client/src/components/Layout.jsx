@@ -14,7 +14,13 @@ export default function Layout() {
   const meta = useMeta();
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const items = navItems(user.rol);
+  const items = navItems(user?.rol);
+  const loginLink = (
+    <Link to="/login" state={{ from: location.pathname + location.search }}
+      className="btn bg-white px-3 py-2 text-brand-800 hover:bg-brand-50">
+      Iniciar sesión
+    </Link>
+  );
 
   useEffect(() => setOpen(false), [location.pathname]);
 
@@ -22,7 +28,7 @@ export default function Layout() {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 bg-brand-700 text-white shadow-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-          <Link to={homePath(user.rol)} className="flex min-w-0 items-center gap-2.5">
+          <Link to={user ? homePath(user.rol) : '/catalogo'} className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-bold text-brand-700">
               BP
             </span>
@@ -41,13 +47,19 @@ export default function Layout() {
           </nav>
 
           <div className="ml-auto hidden items-center gap-3 md:flex">
-            <div className="text-right leading-tight">
-              <p className="text-sm font-medium">{user.nombre}</p>
-              <p className="text-xs text-brand-200">{meta.roles[user.rol]}</p>
-            </div>
-            <button type="button" onClick={logout} className="btn px-3 py-2 text-brand-100 hover:bg-white/10 hover:text-white">
-              Salir
-            </button>
+            {user ? (
+              <>
+                <div className="text-right leading-tight">
+                  <p className="text-sm font-medium">{user.nombre}</p>
+                  <p className="text-xs text-brand-200">{meta.roles[user.rol]}</p>
+                </div>
+                <button type="button" onClick={logout} className="btn px-3 py-2 text-brand-100 hover:bg-white/10 hover:text-white">
+                  Salir
+                </button>
+              </>
+            ) : (
+              loginLink
+            )}
           </div>
 
           <button
@@ -74,13 +86,19 @@ export default function Layout() {
               ))}
             </nav>
             <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
-              <div className="leading-tight">
-                <p className="text-sm font-medium">{user.nombre}</p>
-                <p className="text-xs text-brand-200">{meta.roles[user.rol]}</p>
-              </div>
-              <button type="button" onClick={logout} className="btn px-3 py-2 text-brand-100 hover:bg-white/10">
-                Salir
-              </button>
+              {user ? (
+                <>
+                  <div className="leading-tight">
+                    <p className="text-sm font-medium">{user.nombre}</p>
+                    <p className="text-xs text-brand-200">{meta.roles[user.rol]}</p>
+                  </div>
+                  <button type="button" onClick={logout} className="btn px-3 py-2 text-brand-100 hover:bg-white/10">
+                    Salir
+                  </button>
+                </>
+              ) : (
+                loginLink
+              )}
             </div>
           </div>
         )}

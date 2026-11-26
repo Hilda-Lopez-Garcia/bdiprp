@@ -12,10 +12,12 @@ export default function CatalogPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [busqueda, setBusqueda] = useState(params.get('q') ?? '');
+  // El servidor ya limita al estudiante a su carrera; no tiene sentido el filtro.
+  const esEstudiante = user?.rol === 'estudiante';
 
   const filtros = {
     q: params.get('q') ?? '',
-    carrera: params.get('carrera') ?? '',
+    carrera: esEstudiante ? '' : (params.get('carrera') ?? ''),
     area: params.get('area') ?? '',
   };
   const { data, error, loading, reload } = useApi(`/catalog${toQuery(filtros)}`);
@@ -45,23 +47,28 @@ export default function CatalogPage() {
     <div>
       <h1 className="text-2xl font-bold">Catálogo de proyectos</h1>
       <p className="mt-1 text-slate-600">
-        Proyectos publicados con postulación abierta{user.rol === 'estudiante' && user.carrera ? `. Tu carrera: ${user.carrera}.` : '.'}
+        {esEstudiante
+          ? `Proyectos con postulación abierta para tu carrera: ${user.carrera}.`
+          : 'Proyectos publicados con postulación abierta.'}
+        {!user && ' Inicia sesión como estudiante para postularte.'}
       </p>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className={`mt-5 grid gap-3 ${esEstudiante ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_auto_auto]'}`}>
         <div>
           <label htmlFor="q" className="sr-only">Buscar</label>
           <input id="q" type="search" className="input" placeholder="Buscar por título, perfil u organismo"
             value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
         </div>
-        <div>
-          <label htmlFor="carrera" className="sr-only">Carrera</label>
-          <select id="carrera" className="input sm:w-64" value={filtros.carrera}
-            onChange={(e) => actualizar('carrera', e.target.value)}>
-            <option value="">Todas las carreras</option>
-            {meta.carreras.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </div>
+        {!esEstudiante && (
+          <div>
+            <label htmlFor="carrera" className="sr-only">Carrera</label>
+            <select id="carrera" className="input sm:w-56" value={filtros.carrera}
+              onChange={(e) => actualizar('carrera', e.target.value)}>
+              <option value="">Todas las carreras</option>
+              {meta.carreras.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="area" className="sr-only">Área</label>
           <select id="area" className="input sm:w-56" value={filtros.area}
@@ -84,7 +91,11 @@ export default function CatalogPage() {
                 Quitar filtros
               </button>
             )}>
-            {hayFiltros ? 'Prueba con otra carrera o con menos palabras.' : 'Vuelve pronto: los docentes y organismos están registrando propuestas.'}
+            {hayFiltros
+              ? 'Prueba con otra área o con menos palabras.'
+              : esEstudiante
+                ? 'Por ahora no hay proyectos abiertos para tu carrera. Vuelve pronto.'
+                : 'Vuelve pronto: los docentes y organismos están registrando propuestas.'}
           </EmptyState>
         ) : (
           <>
