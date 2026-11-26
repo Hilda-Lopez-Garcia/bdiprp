@@ -8,6 +8,7 @@ import ProjectsPage from './pages/ProjectsPage.jsx';
 import ProjectFormPage from './pages/ProjectFormPage.jsx';
 import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
 import MyApplicationsPage from './pages/MyApplicationsPage.jsx';
+import VerifyPage from './pages/VerifyPage.jsx';
 import { homePath } from './navigation.js';
 
 /** Exige sesión (y opcionalmente un rol). Sin sesión manda al login y luego regresa. */
@@ -54,6 +55,7 @@ export default function App() {
         {/* Públicas */}
         <Route path="catalogo" element={<CatalogPage />} />
         <Route path="proyectos/:id" element={<ProjectDetailPage />} />
+        <Route path="verificar/:codigo" element={<VerifyPage />} />
 
         {/* Con sesión */}
         <Route path="mis-postulaciones" element={<RequireAuth roles={['estudiante']}><MyApplicationsPage /></RequireAuth>} />

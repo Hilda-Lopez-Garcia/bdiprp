@@ -7,18 +7,18 @@ export const tokenStore = {
 };
 
 /**
- * Llama a la API y devuelve `data`. Lanza un Error con el mensaje del
+ * Llama a la API y devuelve data. Lanza un Error con el mensaje del
  * servidor (en español) si la respuesta no es exitosa.
  */
 export async function api(path, { method = 'GET', body, signal } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = tokenStore.get();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) headers.Authorization = 'Bearer ' + token;
 
   let res;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch('/api' + path, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -56,5 +56,32 @@ export function toQuery(params) {
     if (v !== undefined && v !== null && v !== '') q.set(k, v);
   });
   const s = q.toString();
-  return s ? `?${s}` : '';
+  return s ? '?' + s : '';
+}
+
+/** Descarga un archivo protegido (PDF) enviando el token de sesión. */
+export async function descargarArchivo(path, nombreSugerido) {
+  const headers = {};
+  const token = tokenStore.get();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch('/api' + path, { headers });
+  if (!res.ok) {
+    let mensaje = 'No se pudo descargar el archivo.';
+    try {
+      const payload = await res.json();
+      mensaje = payload?.error?.message || mensaje;
+    } catch {
+      /* sin cuerpo */
+    }
+    throw new Error(mensaje);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombreSugerido;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

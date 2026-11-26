@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { api } from '../api/client.js';
+import { api, descargarArchivo } from '../api/client.js';
 import { useApi } from '../hooks/useApi.js';
 import { useMeta } from '../context/MetaContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -26,7 +26,7 @@ export default function ProjectDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const meta = useMeta();
-  const { data: p, error, loading, reload, setData } = useApi(`/projects/${id}`);
+  const { data: p, error, loading, reload, setData } = useApi('/projects/' + id);
   const [aviso, setAviso] = useState(location.state?.mensaje ?? null);
 
   if (loading && !p) return <FullPageLoader />;
@@ -34,7 +34,7 @@ export default function ProjectDetailPage() {
 
   const actualizar = (nuevo) => {
     setData(nuevo);
-    setAviso(`Listo. Estado actual: ${meta.estados[nuevo.estado]}.`);
+    setAviso('Listo. Estado actual: ' + meta.estados[nuevo.estado] + '.');
   };
 
   return (
@@ -67,7 +67,7 @@ export default function ProjectDetailPage() {
           {p.tipo === 'externo' ? p.organismo : p.departamento} · Registrado por {p.creadoPor?.nombre}
         </p>
         {p.puedeEditar && (
-          <Link to={`/proyectos/${p.id}/editar`} className="btn btn-secondary mt-4">Editar proyecto</Link>
+          <Link to={'/proyectos/' + p.id + '/editar'} className="btn btn-secondary mt-4">Editar proyecto</Link>
         )}
       </header>
 
@@ -90,6 +90,7 @@ export default function ProjectDetailPage() {
           {(p.puedePostularse || p.miPostulacion) && <Postularme project={p} onDone={reload} />}
           {!p.miPostulacion && p.motivoNoPostulable && <NoPostulable project={p} />}
           <ActionsPanel project={p} onUpdated={actualizar} />
+          <BotonConstancia project={p} />
 
           <section className="card p-5">
             <h2 className="font-semibold">Ficha del proyecto</h2>
@@ -113,8 +114,9 @@ export default function ProjectDetailPage() {
 }
 
 function Chip({ ok, children }) {
+  const clases = ok ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600';
   return (
-    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ok ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+    <span className={'rounded-full px-2.5 py-0.5 text-xs font-medium ' + clases}>
       {ok ? '✓' : '○'} {children}
     </span>
   );
@@ -182,7 +184,7 @@ function Postularme({ project, onDone }) {
     setError(null);
     setEnviando(true);
     try {
-      await api(`/projects/${project.id}/applications`, { method: 'POST', body: { motivacion } });
+      await api('/projects/' + project.id + '/applications', { method: 'POST', body: { motivacion } });
       onDone();
     } catch (err) {
       setError(err);
@@ -256,6 +258,42 @@ function Historial({ revisiones }) {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function BotonConstancia({ project }) {
+  const { user } = useAuth();
+  const [error, setError] = useState(null);
+  const [bajando, setBajando] = useState(false);
+
+  const visible =
+    user &&
+    ['asignado', 'canalizado'].includes(project.estado) &&
+    (user.rol !== 'estudiante' || project.miPostulacion?.estado === 'aceptada');
+  if (!visible) return null;
+
+  async function bajar() {
+    setError(null);
+    setBajando(true);
+    try {
+      await descargarArchivo('/constancias/proyecto/' + project.id, 'constancia-' + project.folio + '.pdf');
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBajando(false);
+    }
+  }
+
+  return (
+    <section className="card border-emerald-200 p-5">
+      <h2 className="font-semibold">Constancia de asignación</h2>
+      <p className="mt-1 text-sm text-slate-600">PDF con folio único y código QR de verificación.</p>
+      <ErrorMessage error={error} />
+      <button type="button" className="btn btn-primary mt-3 w-full" onClick={bajar} disabled={bajando}>
+        {bajando && <Spinner className="size-4" />}
+        Descargar constancia
+      </button>
     </section>
   );
 }
