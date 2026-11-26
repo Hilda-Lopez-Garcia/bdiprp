@@ -3,6 +3,7 @@ import { prisma } from '../db.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { ESTADOS as E, ROLES as R, TIPOS } from '../domain/constants.js';
 import { serializeProject } from '../services/projectSerializer.js';
+import { recomendar } from '../services/ai/recommender.js';
 
 // Catálogo público: cualquiera ve los proyectos publicados.
 const router = Router();
@@ -56,5 +57,31 @@ router.get('/', async (req, res) => {
     })),
   });
 });
-
+// Recomendaciones para el estudiante en sesión, con % de afinidad y razones.
+router.get('/recomendados', async (req, res) => {
+  if (req.user?.rol !== R.ESTUDIANTE) {
+    return res.status(403).json({ error: { message: 'Solo los estudiantes reciben recomendaciones.' } });
+  }
+  const estudiante = await prisma.user.findUnique({ where: { id: req.user.id } });
+  const proyectos = await prisma.project.findMany({
+    where: { estado: E.PUBLICADO },
+    include: {
+      creadoPor: true,
+      asesorPropuesto: true,
+      postulaciones: { select: { estado: true, estudianteId: true } },
+      _count: { select: { postulaciones: true } },
+    },
+  });
+  const lista = recomendar(estudiante, proyectos).map(({ proyecto, afinidad, razones }) => {
+    const { postulaciones } = proyecto;
+    return {
+      ...serializeProject(proyecto),
+      afinidad,
+      razones,
+      fuente: 'respaldo',
+      yaPostulado: postulaciones.some((a) => a.estudianteId === estudiante.id),
+    };
+  });
+  res.json({ data: lista });
+});
 export default router;
