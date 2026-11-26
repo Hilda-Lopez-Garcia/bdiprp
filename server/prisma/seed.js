@@ -29,7 +29,7 @@ const DOCENTES = [
   { clave: 'alfonso', nombre: 'Alfonso Miguel Escobar', email: `alfonso.escobar@${D}`, carrera: 'TICS' },
   { clave: 'rosendo', nombre: 'Rosendo Rosales', email: `rosendo.rosales@${D}`, carrera: 'Electrónica' },
   { clave: 'cayetano', nombre: 'Cayetano', email: `cayetano@${D}`, carrera: 'Gestión Empresarial' },
-  { clave: 'tomás', nombre: 'Tomás', email: `tomás@${D}`, carrera: 'Acuicultura' },
+  { clave: 'tomas', nombre: 'Tomás', email: `tomas@${D}`, carrera: 'Acuicultura' },
   { clave: 'margarita', nombre: 'Margarita', email: `margarita@${D}`, carrera: 'Química' },
   { clave: 'beatriz', nombre: 'Beatriz', email: `beatriz@${D}`, carrera: 'Mecánica' },
   { clave: 'mario', nombre: 'Mario Guillermo', email: `mario.guillermo@${D}`, carrera: 'Ferroviaria' },
