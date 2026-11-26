@@ -23,6 +23,23 @@ export function ProjectCard({ project, mostrarEstado = false, extra }) {
       </h3>
       <p className="mt-1 text-sm text-slate-600">{origen}</p>
 
+      {typeof project.afinidad === 'number' && (
+        <div className="mt-3 rounded-lg bg-emerald-50 p-3">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-semibold text-emerald-800">Afinidad</span>
+            <span className="font-bold text-emerald-800">{project.afinidad}%</span>
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-emerald-100">
+            <div className="h-full rounded-full bg-emerald-600" style={{ width: project.afinidad + '%' }} />
+          </div>
+          {project.razones?.length > 0 && (
+            <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-emerald-900">
+              {project.razones.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+
       <p className="mt-3 line-clamp-2 text-sm text-slate-700">{project.objetivo}</p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">

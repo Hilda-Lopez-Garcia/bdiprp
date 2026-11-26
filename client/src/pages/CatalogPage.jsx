@@ -24,7 +24,8 @@ export default function CatalogPage() {
     tipo: params.get('tipo') ?? '',
     organismo: params.get('organismo') ?? '',
   };
-const { data, error, loading, reload } = useApi('/catalog' + toQuery(filtros));
+  const { data, error, loading, reload } = useApi('/catalog' + toQuery(filtros));
+  const recs = useApi(esEstudiante ? '/catalog/recomendados' : null);
 
   function actualizar(clave, valor) {
     setParams(
@@ -125,6 +126,19 @@ const { data, error, loading, reload } = useApi('/catalog' + toQuery(filtros));
           </div>
         )}
       </div>
+
+      {esEstudiante && !hayFiltros && recs.data && recs.data.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Recomendados para ti</h2>
+          <p className="text-sm text-slate-600">Ordenados por afinidad con tu perfil.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {recs.data.map((p) => (
+              <ProjectCard key={p.id} project={p}
+                extra={p.yaPostulado && <span className="text-xs font-semibold text-emerald-700">Ya te postulaste</span>} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mt-6">
         {loading && !data ? (
