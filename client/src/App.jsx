@@ -9,6 +9,7 @@ import ProjectFormPage from './pages/ProjectFormPage.jsx';
 import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
 import MyApplicationsPage from './pages/MyApplicationsPage.jsx';
 import VerifyPage from './pages/VerifyPage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
 import { homePath } from './navigation.js';
 
 /** Exige sesión (y opcionalmente un rol). Sin sesión manda al login y luego regresa. */
@@ -59,6 +60,7 @@ export default function App() {
 
         {/* Con sesión */}
         <Route path="mis-postulaciones" element={<RequireAuth roles={['estudiante']}><MyApplicationsPage /></RequireAuth>} />
+        <Route path="dashboard" element={<RequireAuth roles={['jefatura', 'vinculacion', 'division_estudios']}><DashboardPage /></RequireAuth>} />
         <Route path="proyectos" element={<RequireAuth roles={GESTION}><ProjectsPage /></RequireAuth>} />
         <Route path="proyectos/nuevo" element={<RequireAuth roles={REGISTRAN}><ProjectFormPage /></RequireAuth>} />
         <Route path="proyectos/:id/editar" element={<RequireAuth roles={REGISTRAN}><ProjectFormPage /></RequireAuth>} />

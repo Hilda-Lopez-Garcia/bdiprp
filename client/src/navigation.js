@@ -25,6 +25,7 @@ export function navItems(rol) {
   if (STAFF.includes(rol)) {
     return [
       { to: '/proyectos', label: 'Bandeja de proyectos' },
+      { to: '/dashboard', label: 'Dashboard' },
       { to: '/catalogo', label: 'Catálogo' },
     ];
   }
