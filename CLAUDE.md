@@ -133,24 +133,35 @@ client/
 
 ## Usuarios demo (seed)
 
-Contraseña de todos: `demo2026`. La pantalla de login tiene botones de acceso rápido.
+NIP de las cuentas institucionales: `2026`. Contraseña de los externos: `Istmo2026` (definidos en `server/src/domain/demoAccounts.js`). Con `DEMO_MODE=true` el login muestra botones de acceso rápido.
 
-| Rol | Correo |
+| Rol | Identificador |
 |---|---|
-| estudiante | `estudiante@itsal.test` (Ana, ISC). También `carlos@`, `luis@`, `sofia@`, `maria@`, `diego@` |
-| docente | `docente@itsal.test` (Laura), `roberto@itsal.test` |
-| jefatura | `jefatura@itsal.test` |
-| vinculacion | `vinculacion@itsal.test` |
-| division_estudios | `division@itsal.test` |
-| externo | `externo@itsal.test` (Agroindustrias del Istmo), `constructora@itsal.test` |
+| estudiante | `L231020101` (Ana, TICS) … `L231020109`: Carlos (Electrónica), Luis (Gestión Empresarial), Sofía (Mecánica), María (Química), Diego (Ferroviaria), Fernanda (Acuicultura), Ricardo (Administración de Empresas), Jesús (Mecánica) |
+| docente | `alfonso.escobar@`, `rosendo.rosales@`, `cayetano@`, `tomas@`, `margarita@`, `beatriz@`, `mario.guillermo@` + dominio institucional |
+| jefatura | `jefatura.academica@salinacruz.tecnm.mx` |
+| vinculacion | `vinculacion@salinacruz.tecnm.mx` |
+| division_estudios | `division.estudios@salinacruz.tecnm.mx` |
+| externo | `contacto@agroistmo.test`, `contacto@logisticaferroviaria.test` |
 
-El seed crea 8 proyectos, uno o más en cada estado, avanzados con el mismo `projectWorkflow` que usa la API.
+El seed crea 8 proyectos, uno o más en cada estado, avanzados con el mismo `projectWorkflow` que usa la API. Las postulaciones pasan por `services/applications.js`, así que respetan la regla de carrera.
+
+## Autenticación y acceso
+
+- **Estudiantes:** matrícula (`L231020101`, `231020101` o `L231020101@salinacruz.tecnm.mx`) y NIP de 4 dígitos.
+- **Docentes y personal:** correo institucional y NIP de 4 dígitos.
+- **Organismos externos:** su correo y contraseña de al menos 8 caracteres.
+- Reglas en `server/src/services/credentials.js`. NIP y contraseña se guardan con bcrypt. 5 fallos bloquean la cuenta 15 minutos; 20 fallos desde una IP la bloquean 15 minutos (en memoria). El error de credenciales es siempre "Credenciales incorrectas.".
+- `app.set('trust proxy', 'loopback')` y el proxy de Vite con `xfwd: true` hacen que `req.ip` sea la IP real del cliente.
+- **Públicas:** `GET /api/catalog`, `GET /api/projects/:id` (solo proyectos publicados; sin historial ni postulaciones) y `GET /api/meta`. Usan `optionalAuth`. Todo lo demás usa `requireAuth`.
+- **Regla de carrera:** un estudiante solo ve en el catálogo los proyectos de su carrera y la API rechaza (403) postulaciones a proyectos de otra carrera.
+- **`DEMO_MODE=true`:** `GET /api/meta` incluye `cuentasDemo`. Sin la variable no se expone nada. En la Fase 3 también impedirá enviar correos reales.
 
 **Base de datos:** `npm run db:reset` hace `prisma db push` y corre el seed. El seed borra y recrea los datos, así que se puede repetir. No se usa `--force-reset`: si un cambio del schema exige borrar columnas, correr `npx prisma db push --force-reset` a mano dentro de `server/` (solo en desarrollo).
 
 ## Decisiones y supuestos
 
-- **Carreras (lista provisional, se ajusta en `server/src/domain/constants.js`):** Ingeniería en Sistemas Computacionales, Ingeniería Industrial, Ingeniería Mecánica, Ingeniería Electromecánica, Ingeniería Química, Ingeniería en Gestión Empresarial, Ingeniería Civil, Arquitectura, Contador Público.
+- **Carreras (nombres cortos, en `server/src/domain/constants.js`):** TICS, Mecánica, Electrónica, Química, Ferroviaria, Administración de Empresas, Gestión Empresarial, Acuicultura. La agrupación por departamento (`DEPARTAMENTO_CARRERAS`) es provisional.
 - **Organismos externos:** en la Fase 1 sus cuentas vienen del seed. En la Fase 2 se agrega el auto-registro público.
 - **Periodo** = semestre (`2026-1` de enero a junio, `2026-2` de julio a diciembre).
 - **Campos del modelo:** los campos de dominio van en español (`titulo`, `estado`, `numEstudiantes`), igual que los valores de roles y estados.
