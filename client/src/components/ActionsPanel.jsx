@@ -40,6 +40,7 @@ function ActionForm({ accion, project, onCancel, onDone }) {
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const esAsignar = accion.clave === 'asignar';
+  const asesorFijo = project.tipo === 'interno' && Boolean(project.asesorPropuestoId);
   const docentes = useApi(esAsignar ? '/meta/docentes' : null);
   const pendientes = project.postulaciones.filter((a) => a.estado === 'pendiente');
 
@@ -61,7 +62,7 @@ function ActionForm({ accion, project, onCancel, onDone }) {
   }
 
   const faltanDatos =
-    (accion.requiereObservaciones && !observaciones.trim()) || (esAsignar && (!asesorId || seleccion.length === 0));
+    (accion.requiereObservaciones && !observaciones.trim()) || (esAsignar && ((!asesorFijo && !asesorId) || seleccion.length === 0));
 
   return (
     <form onSubmit={enviar} className="mt-3 space-y-4">
@@ -70,11 +71,16 @@ function ActionForm({ accion, project, onCancel, onDone }) {
       {esAsignar && (
         <>
           <div>
-            <label htmlFor="asesor" className="label">Docente asesor</label>
-            <select id="asesor" className="input" value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
-              <option value="">Selecciona…</option>
-              {docentes.data?.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-            </select>
+           <label htmlFor="asesor" className="label">Docente asesor</label>
+            {asesorFijo ? (
+              <input id="asesor" className="input cursor-not-allowed" readOnly
+                value={docentes.data?.find((d) => d.id === project.asesorPropuestoId)?.nombre ?? 'Asesor propuesto'} />
+            ) : (
+              <select id="asesor" className="input" value={asesorId} onChange={(e) => setAsesorId(e.target.value)}>
+                <option value="">Selecciona…</option>
+                {docentes.data?.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
+              </select>
+            )}
           </div>
           <fieldset>
             <legend className="label">

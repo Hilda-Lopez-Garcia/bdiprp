@@ -43,6 +43,9 @@ export default function ProjectFormPage() {
   const [redactando, setRedactando] = useState(false);
   const [errorIA, setErrorIA] = useState(null);
   const [avisoIA, setAvisoIA] = useState(null);
+  const [modoOtra, setModoOtra] = useState(false);
+  const [areaOtra, setAreaOtra] = useState('');
+  const areaFinal = modoOtra ? areaOtra.trim() : form.area;
 
   useEffect(() => {
     const p = existente.data;
@@ -54,6 +57,10 @@ export default function ProjectFormPage() {
         ? String(user.id)
         : (p.asesorPropuestoId ? String(p.asesorPropuestoId) : ''),
     });
+    if (p.area && !meta.areas.includes(p.area)) {
+      setModoOtra(true);
+      setAreaOtra(p.area);
+    }
   }, [existente.data]);
 
   if (editando && existente.loading) return <FullPageLoader />;
@@ -80,7 +87,7 @@ export default function ProjectFormPage() {
     try {
       const r = await api('/ai/proyecto', {
         method: 'POST',
-        body: { titulo: form.titulo, area: form.area, idea: idea || null },
+        body: { titulo: form.titulo, area: areaFinal, idea: idea || null },
       });
       setForm((f) => ({ ...f, ...r.campos }));
       setAvisoIA(
@@ -102,6 +109,7 @@ export default function ProjectFormPage() {
     setGuardando(true);
     const body = {
       ...form,
+      area: areaFinal,
       departamento: form.departamento || null,
       numEstudiantes: Number(form.numEstudiantes),
       asesorPropuestoId: form.asesorPropuestoId ? Number(form.asesorPropuestoId) : null,
@@ -157,10 +165,23 @@ export default function ProjectFormPage() {
           </div>
           <div>
             <label htmlFor="area" className="label">Área</label>
-            <select id="area" className="input" value={form.area} onChange={set('area')}>
+            <select id="area" className="input" value={modoOtra ? '_otro_' : form.area}
+              onChange={(e) => {
+                if (e.target.value === '_otro_') {
+                  setModoOtra(true);
+                } else {
+                  setModoOtra(false);
+                  setForm((f) => ({ ...f, area: e.target.value }));
+                }
+              }}>
               <option value="">Selecciona…</option>
               {meta.areas.map((a) => <option key={a}>{a}</option>)}
+              <option value="_otro_">Otro…</option>
             </select>
+            {modoOtra && (
+              <input className="input mt-2" value={areaOtra} onChange={(e) => setAreaOtra(e.target.value)}
+                maxLength={80} placeholder="Escribe el área del proyecto" aria-label="Otra área" />
+            )}
             {fieldError('area')}
           </div>
           <div>

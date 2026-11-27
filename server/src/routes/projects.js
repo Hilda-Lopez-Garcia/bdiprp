@@ -28,7 +28,7 @@ const texto = (min, campo) =>
 const projectSchema = z.object({
   titulo: texto(5, 'Título').max(200),
   departamento: z.enum(DEPARTAMENTOS, { message: 'Selecciona un departamento.' }).optional().nullable(),
-  area: z.enum(AREAS, { message: 'Selecciona un área.' }),
+  area: z.string().trim().min(3, { message: 'Selecciona un área o escribe una en "Otro".' }).max(80, { message: 'El área es demasiado larga (máximo 80 caracteres).' }),
   carrerasObjetivo: z
     .array(z.enum(CARRERAS))
     .min(1, { message: 'Selecciona al menos una carrera.' }),

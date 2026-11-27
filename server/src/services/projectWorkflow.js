@@ -136,7 +136,8 @@ const asignacionSchema = z.object({
 });
 
 async function aplicarAsignacion(tx, p, input) {
-  const { asesorId, estudianteIds } = asignacionSchema.parse(input);
+  const { asesorId: asesorElegido, estudianteIds } = asignacionSchema.parse(input);
+  const asesorId = esInterno(p) && p.asesorPropuestoId ? p.asesorPropuestoId : asesorElegido;
 
   const asesor = await tx.user.findUnique({ where: { id: asesorId } });
   if (!asesor || asesor.rol !== R.DOCENTE) {
