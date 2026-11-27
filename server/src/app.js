@@ -6,6 +6,7 @@ import applicationRoutes from './routes/applications.js';
 import catalogRoutes from './routes/catalog.js';
 import certificateRoutes from './routes/certificates.js';
 import dashboardRoutes from './routes/dashboard.js';
+import aiRoutes from './routes/ai.js';
 import { errorHandler, notFoundApi } from './middleware/errors.js';
 
 export function createApp() {
@@ -24,6 +25,7 @@ export function createApp() {
   app.use('/api/catalog', catalogRoutes);
   app.use('/api/constancias', certificateRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/ai', aiRoutes);
 
   app.use('/api', notFoundApi);
   app.use(errorHandler);
