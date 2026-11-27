@@ -114,7 +114,9 @@ html.dark {
 .dark .hover\:text-brand-800:hover {
   color: #ffffff;
 }
-
+.dark .bg-brand-50 {
+  background-color: #1a2740;
+}
 /* El logo tiene fondo blanco: en modo nocturno va dentro de una pastilla clara */
 .dark .logo-tecnm {
   background-color: #ffffff;
