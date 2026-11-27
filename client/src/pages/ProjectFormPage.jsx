@@ -39,6 +39,10 @@ export default function ProjectFormPage() {
   const [errores, setErrores] = useState({});
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [idea, setIdea] = useState('');
+  const [redactando, setRedactando] = useState(false);
+  const [errorIA, setErrorIA] = useState(null);
+  const [avisoIA, setAvisoIA] = useState(null);
 
   useEffect(() => {
     const p = existente.data;
@@ -59,6 +63,32 @@ export default function ProjectFormPage() {
       ...f,
       carrerasObjetivo: f.carrerasObjetivo.includes(c) ? f.carrerasObjetivo.filter((x) => x !== c) : [...f.carrerasObjetivo, c],
     }));
+
+  async function generarBorrador() {
+    setErrorIA(null);
+    setAvisoIA(null);
+    const hayTexto = SECCIONES.some(([campo]) => String(form[campo] ?? '').trim());
+    if (hayTexto && !window.confirm('Ya escribiste en algunas secciones. ¿Reemplazarlas con el borrador de la IA?')) {
+      return;
+    }
+    setRedactando(true);
+    try {
+      const r = await api('/ai/proyecto', {
+        method: 'POST',
+        body: { titulo: form.titulo, area: form.area, idea: idea || null },
+      });
+      setForm((f) => ({ ...f, ...r.campos }));
+      setAvisoIA(
+        r.fuente === 'ia'
+          ? 'Borrador generado con IA. Revísalo y edítalo antes de guardar.'
+          : 'Borrador generado con plantilla. Revísalo y edítalo antes de guardar.'
+      );
+    } catch (err) {
+      setErrorIA(err);
+    } finally {
+      setRedactando(false);
+    }
+  }
 
   async function guardar(e) {
     e.preventDefault();
@@ -173,6 +203,25 @@ export default function ProjectFormPage() {
 
       <section className="card mt-5 space-y-5 p-5 sm:p-6">
         <h2 className="font-semibold">Contenido de la propuesta</h2>
+
+        <div className="rounded-lg border border-brand-200 bg-brand-50/40 p-4">
+          <label htmlFor="ideaIA" className="label">Idea breve para la IA (opcional)</label>
+          <textarea id="ideaIA" rows={2} className="input" value={idea} maxLength={1500}
+            onChange={(e) => setIdea(e.target.value)}
+            placeholder="Describe en una o dos frases qué quieres lograr." />
+          <button type="button" className="btn btn-secondary mt-3 w-full sm:w-auto" onClick={generarBorrador} disabled={redactando}>
+            {redactando && <Spinner className="size-4" />}
+            Generar borrador con IA
+          </button>
+          <p className="mt-2 text-xs text-slate-600">
+            Usa el título y el área de arriba. Llena las 7 secciones y podrás editarlas.
+          </p>
+          <ErrorMessage error={errorIA} />
+          {avisoIA && (
+            <p role="status" className="mt-2 text-sm text-emerald-800">{avisoIA}</p>
+          )}
+        </div>
+
         {SECCIONES.map(([campo, etiqueta, ayuda]) => (
           <div key={campo}>
             <label htmlFor={campo} className="label">{etiqueta}</label>
