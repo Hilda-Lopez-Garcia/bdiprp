@@ -3,7 +3,7 @@
 @theme {
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Azul institucional */
+  /* Azul marino institucional TecNM (brand-700 es el azul del logo) */
   --color-brand-50: #eef3fa;
   --color-brand-100: #d6e2f2;
   --color-brand-200: #adc4e4;
@@ -17,12 +17,20 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
   body {
     @apply bg-slate-50 text-slate-800 antialiased;
   }
+  h1 {
+    @apply text-brand-800;
+  }
   h1, h2, h3 {
-    @apply text-slate-900;
     text-wrap: balance;
+  }
+  h2, h3 {
+    @apply text-slate-900;
   }
 }
 
@@ -36,7 +44,7 @@
     @apply bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900;
   }
   .btn-secondary {
-    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
+    @apply border border-slate-300 bg-white text-brand-800 hover:bg-brand-50;
   }
   .btn-danger {
     @apply bg-red-700 text-white hover:bg-red-800;
@@ -49,6 +57,6 @@
     @apply mb-1.5 block text-sm font-medium text-slate-700;
   }
   .card {
-    @apply rounded-xl border border-slate-200 bg-white;
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
   }
 }

@@ -6,7 +6,7 @@ import { homePath, navItems } from '../navigation.js';
 
 const linkClass = ({ isActive }) =>
   `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-    isActive ? 'bg-white/15 text-white' : 'text-brand-100 hover:bg-white/10 hover:text-white'
+    isActive ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
   }`;
 
 export default function Layout() {
@@ -17,7 +17,7 @@ export default function Layout() {
   const items = navItems(user?.rol);
   const loginLink = (
     <Link to="/login" state={{ from: location.pathname + location.search }}
-      className="btn bg-white px-3 py-2 text-brand-800 hover:bg-brand-50">
+      className="btn btn-primary px-3 py-2">
       Iniciar sesión
     </Link>
   );
@@ -26,19 +26,21 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 bg-brand-700 text-white shadow-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-          <Link to={user ? homePath(user.rol) : '/catalogo'} className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-sm font-bold text-brand-700">
-              BP
-            </span>
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-semibold">Banco de Proyectos</span>
-              <span className="block truncate text-xs text-brand-200">Residencia Profesional · ITSAL</span>
+      <header className="sticky top-0 z-20 border-b-4 border-brand-700 bg-white shadow-sm">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-4">
+          <Link to={user ? homePath(user.rol) : '/catalogo'} className="flex min-w-0 items-center gap-3">
+            <img
+              src="/tecnm-logo.png"
+              alt="Tecnológico Nacional de México"
+              className="h-9 w-auto shrink-0 sm:h-11"
+            />
+            <span className="min-w-0 border-l border-slate-300 pl-3 leading-tight">
+              <span className="block truncate text-sm font-semibold text-brand-800">Banco de Proyectos</span>
+              <span className="hidden truncate text-xs text-slate-500 sm:block">Residencia Profesional · ITSAL</span>
             </span>
           </Link>
 
-          <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Principal">
+          <nav className="ml-4 hidden items-center gap-1 lg:ml-6 md:flex" aria-label="Principal">
             {items.map((i) => (
               <NavLink key={i.to} to={i.to} end className={linkClass}>
                 {i.label}
@@ -50,10 +52,10 @@ export default function Layout() {
             {user ? (
               <>
                 <div className="text-right leading-tight">
-                  <p className="text-sm font-medium">{user.nombre}</p>
-                  <p className="text-xs text-brand-200">{meta.roles[user.rol]}</p>
+                  <p className="text-sm font-medium text-slate-900">{user.nombre}</p>
+                  <p className="text-xs text-slate-500">{meta.roles[user.rol]}</p>
                 </div>
-                <button type="button" onClick={logout} className="btn px-3 py-2 text-brand-100 hover:bg-white/10 hover:text-white">
+                <button type="button" onClick={logout} className="btn btn-secondary px-3 py-2">
                   Salir
                 </button>
               </>
@@ -64,7 +66,7 @@ export default function Layout() {
 
           <button
             type="button"
-            className="ml-auto grid size-10 place-items-center rounded-lg hover:bg-white/10 md:hidden"
+            className="ml-auto grid size-10 shrink-0 place-items-center rounded-lg text-brand-800 hover:bg-brand-50 md:hidden"
             aria-expanded={open}
             aria-controls="menu-movil"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
@@ -77,7 +79,7 @@ export default function Layout() {
         </div>
 
         {open && (
-          <div id="menu-movil" className="border-t border-white/10 px-4 pb-4 md:hidden">
+          <div id="menu-movil" className="border-t border-slate-200 px-4 pb-4 md:hidden">
             <nav className="flex flex-col gap-1 pt-3" aria-label="Principal">
               {items.map((i) => (
                 <NavLink key={i.to} to={i.to} end className={linkClass}>
@@ -85,14 +87,14 @@ export default function Layout() {
                 </NavLink>
               ))}
             </nav>
-            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
               {user ? (
                 <>
-                  <div className="leading-tight">
-                    <p className="text-sm font-medium">{user.nombre}</p>
-                    <p className="text-xs text-brand-200">{meta.roles[user.rol]}</p>
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-sm font-medium text-slate-900">{user.nombre}</p>
+                    <p className="text-xs text-slate-500">{meta.roles[user.rol]}</p>
                   </div>
-                  <button type="button" onClick={logout} className="btn px-3 py-2 text-brand-100 hover:bg-white/10">
+                  <button type="button" onClick={logout} className="btn btn-secondary px-3 py-2">
                     Salir
                   </button>
                 </>
@@ -108,8 +110,8 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        Instituto Tecnológico de Salina Cruz · DISRUPTIC 2026
+      <footer className="bg-brand-800 py-4 text-center text-xs text-brand-100">
+        Tecnológico Nacional de México · Instituto Tecnológico de Salina Cruz · DISRUPTIC 2026
       </footer>
     </div>
   );
