@@ -112,7 +112,7 @@ export const AREAS = [
   'Administración y finanzas',
 ];
 
-export const MAX_ESTUDIANTES_POR_PROYECTO = 5;
+export const MAX_ESTUDIANTES_POR_PROYECTO = 3;
 
 /** Periodo semestral: enero-junio = "AAAA-1", julio-diciembre = "AAAA-2". */
 export function periodoActual(fecha = new Date()) {
