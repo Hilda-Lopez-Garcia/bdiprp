@@ -98,7 +98,7 @@ function datosDesdeFormulario(body, user) {
     ...d,
     departamento,
     carrerasObjetivo: JSON.stringify(d.carrerasObjetivo),
-    asesorPropuestoId: d.asesorPropuestoId ?? (user.rol === R.DOCENTE ? user.id : null),
+    asesorPropuestoId: user.rol === R.DOCENTE ? user.id : (d.asesorPropuestoId ?? null),
   };
 }
 

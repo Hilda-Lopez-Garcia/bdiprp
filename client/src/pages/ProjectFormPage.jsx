@@ -48,7 +48,12 @@ export default function ProjectFormPage() {
     const p = existente.data;
     if (!p) return;
     const valores = Object.fromEntries(Object.keys(VACIO).map((k) => [k, p[k] ?? '']));
-    setForm({ ...valores, asesorPropuestoId: p.asesorPropuestoId ? String(p.asesorPropuestoId) : '' });
+    setForm({
+      ...valores,
+      asesorPropuestoId: user.rol === 'docente'
+        ? String(user.id)
+        : (p.asesorPropuestoId ? String(p.asesorPropuestoId) : ''),
+    });
   }, [existente.data]);
 
   if (editando && existente.loading) return <FullPageLoader />;
@@ -166,12 +171,16 @@ export default function ProjectFormPage() {
           </div>
           <div>
             <label htmlFor="asesor" className="label">Docente asesor propuesto{user.rol === 'externo' && ' (opcional)'}</label>
-            <select id="asesor" className="input" value={form.asesorPropuestoId} onChange={set('asesorPropuestoId')}>
-              <option value="">Sin propuesta</option>
-              {docentes.data?.map((d) => (
-                <option key={d.id} value={d.id}>{d.nombre}</option>
-              ))}
-            </select>
+            {user.rol === 'docente' ? (
+              <input id="asesor" className="input cursor-not-allowed" value={user.nombre} readOnly />
+            ) : (
+              <select id="asesor" className="input" value={form.asesorPropuestoId} onChange={set('asesorPropuestoId')}>
+                <option value="">Sin propuesta</option>
+                {docentes.data?.map((d) => (
+                  <option key={d.id} value={d.id}>{d.nombre}</option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
 
