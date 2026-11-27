@@ -159,6 +159,7 @@ function Postularme({ project, onDone }) {
   const [motivacion, setMotivacion] = useState('');
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [redactando, setRedactando] = useState(false);
 
   if (project.miPostulacion) {
     return (
@@ -179,6 +180,19 @@ function Postularme({ project, onDone }) {
     );
   }
 
+  async function sugerir() {
+    setError(null);
+    setRedactando(true);
+    try {
+      const r = await api('/ai/motivacion', { method: 'POST', body: { projectId: project.id } });
+      setMotivacion(r.texto);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setRedactando(false);
+    }
+  }
+
   async function enviar(e) {
     e.preventDefault();
     setError(null);
@@ -197,7 +211,11 @@ function Postularme({ project, onDone }) {
       <h2 className="font-semibold">Postularme a este proyecto</h2>
       <div>
         <label htmlFor="motivacion" className="label">¿Por qué te interesa? (opcional)</label>
-        <textarea id="motivacion" rows={3} className="input" value={motivacion} maxLength={1000}
+        <button type="button" className="btn btn-secondary mt-2 mb-2 w-full" onClick={sugerir} disabled={redactando}>
+          {redactando && <Spinner className="size-4" />}
+          Redactar con IA
+        </button>
+        <textarea id="motivacion" rows={4} className="input" value={motivacion} maxLength={1000}
           onChange={(e) => setMotivacion(e.target.value)} placeholder="Experiencia o conocimientos relacionados." />
       </div>
       <ErrorMessage error={error} />
