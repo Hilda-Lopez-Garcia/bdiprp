@@ -1,17 +1,18 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
 import { optionalAuth } from '../middleware/auth.js';
-import { ESTADOS as E, ROLES as R, TIPOS } from '../domain/constants.js';
+import { ROLES as R, TIPOS } from '../domain/constants.js';
 import { serializeProject } from '../services/projectSerializer.js';
 import { recomendar } from '../services/ai/recommender.js';
+import { ESTADOS_ABIERTOS } from '../services/applications.js';
 
-// Catálogo público: cualquiera ve los proyectos publicados.
+// Catálogo público: cualquiera ve los proyectos abiertos a postulación.
 const router = Router();
 router.use(optionalAuth);
 
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
-// Catálogo de proyectos publicados. Filtros: q, carrera, departamento, area, tipo, organismo.
+// Catálogo de proyectos abiertos (publicados o aprobados). Filtros: q, carrera, departamento, area, tipo, organismo.
 // Un estudiante solo recibe los proyectos dirigidos a su carrera (se ignora ?carrera).
 router.get('/', async (req, res) => {
   const esEstudiante = req.user?.rol === R.ESTUDIANTE;
@@ -22,7 +23,7 @@ router.get('/', async (req, res) => {
   const tipo = Object.values(TIPOS).includes(req.query.tipo) ? req.query.tipo : null;
   const organismo = texto(req.query.organismo);
 
-  const where = { estado: E.PUBLICADO, AND: [] };
+  const where = { estado: { in: ESTADOS_ABIERTOS }, AND: [] };
   if (carrera) where.AND.push({ carrerasObjetivo: { contains: JSON.stringify(carrera) } });
   if (departamento) where.AND.push({ departamento });
   if (area) where.AND.push({ area });
@@ -64,7 +65,7 @@ router.get('/recomendados', async (req, res) => {
   }
   const estudiante = await prisma.user.findUnique({ where: { id: req.user.id } });
   const proyectos = await prisma.project.findMany({
-    where: { estado: E.PUBLICADO },
+    where: { estado: { in: ESTADOS_ABIERTOS } },
     include: {
       creadoPor: true,
       asesorPropuesto: true,

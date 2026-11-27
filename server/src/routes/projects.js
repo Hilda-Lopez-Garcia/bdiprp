@@ -16,10 +16,10 @@ import {
 } from '../domain/constants.js';
 import { availableActions, registerProject, transition } from '../services/projectWorkflow.js';
 import { serializeProject } from '../services/projectSerializer.js';
-import { apply, motivoNoPostulable } from '../services/applications.js';
+import { apply, motivoNoPostulable, ESTADOS_ABIERTOS } from '../services/applications.js';
 import { HttpError } from '../utils/httpError.js';
 
-// Solo GET /:id es público (proyectos publicados). Todo lo demás exige sesión.
+// Solo GET /:id es público (proyectos abiertos a postulación). Todo lo demás exige sesión.
 const router = Router();
 
 const texto = (min, campo) =>
@@ -71,11 +71,11 @@ function esResponsable(p, u) {
 }
 
 function puedeVer(p, u) {
-  if (!u) return p.estado === E.PUBLICADO; // visitante: solo catálogo público
+  if (!u) return ESTADOS_ABIERTOS.includes(p.estado); // visitante: solo catálogo público
   if (ROLES_STAFF.includes(u.rol) || esResponsable(p, u)) return true;
   if (u.rol === R.DOCENTE) return ESTADOS_VISIBLES_DOCENTES.includes(p.estado);
   if (u.rol === R.ESTUDIANTE) {
-    return p.estado === E.PUBLICADO || p.postulaciones.some((a) => a.estudianteId === u.id);
+    return ESTADOS_ABIERTOS.includes(p.estado) || p.postulaciones.some((a) => a.estudianteId === u.id);
   }
   return false;
 }
@@ -124,7 +124,7 @@ function detalleParaUsuario(p, u) {
     puedePostularse: !bloqueo,
     // Se muestra al visitante o al estudiante cuando el proyecto sigue abierto.
     motivoNoPostulable:
-      bloqueo && interesaPostular && p.estado === E.PUBLICADO ? bloqueo.message : null,
+      bloqueo && interesaPostular && ESTADOS_ABIERTOS.includes(p.estado) ? bloqueo.message : null,
   };
 }
 

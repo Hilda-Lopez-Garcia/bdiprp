@@ -4,6 +4,12 @@ import { ESTADOS as E, ROLES as R } from '../domain/constants.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseCarreras } from './projectSerializer.js';
 
+/**
+ * Estados en los que el proyecto es visible para los alumnos y acepta
+ * postulaciones: publicado y aprobado (hasta que jefatura asigna).
+ */
+export const ESTADOS_ABIERTOS = [E.PUBLICADO, E.APROBADO];
+
 /** La carrera del estudiante está entre las carreras objetivo del proyecto. */
 export function carreraCompatible(project, user) {
   const carreras = Array.isArray(project.carrerasObjetivo)
@@ -19,7 +25,9 @@ export function carreraCompatible(project, user) {
 export function motivoNoPostulable(project, user, postulaciones = []) {
   if (!user) return { status: 401, message: 'Inicia sesión como estudiante para postularte.' };
   if (user.rol !== R.ESTUDIANTE) return { status: 403, message: 'Solo los estudiantes pueden postularse.' };
-  if (project.estado !== E.PUBLICADO) return { status: 409, message: 'Este proyecto ya no recibe postulaciones.' };
+  if (!ESTADOS_ABIERTOS.includes(project.estado)) {
+    return { status: 409, message: 'Este proyecto ya no recibe postulaciones.' };
+  }
   if (postulaciones.some((a) => a.estudianteId === user.id)) {
     return { status: 409, message: 'Ya te postulaste a este proyecto.' };
   }
