@@ -60,3 +60,64 @@
     @apply rounded-xl border border-slate-200 bg-white shadow-sm;
   }
 }
+
+/* ---------- Modo nocturno ----------
+   Se activa con la clase "dark" en <html> (botón del encabezado).
+   Invierte la escala de grises (slate) y oscurece las superficies blancas.
+   Va fuera de @layer a propósito, para que gane sobre las utilidades. */
+html.dark {
+  color-scheme: dark;
+  --color-slate-50: #0b1220;
+  --color-slate-100: #1a2740;
+  --color-slate-200: #26354f;
+  --color-slate-300: #34445f;
+  --color-slate-400: #7a8aa6;
+  --color-slate-500: #9aa8c0;
+  --color-slate-600: #b4bfd3;
+  --color-slate-700: #cbd5e5;
+  --color-slate-800: #dde4ef;
+  --color-slate-900: #f1f5fa;
+}
+
+.dark .bg-white,
+.dark .card,
+.dark .input {
+  background-color: #111c30;
+}
+
+.dark .btn-secondary {
+  background-color: #111c30;
+  color: #dde4ef;
+  border-color: #34445f;
+}
+.dark .btn-secondary:hover {
+  background-color: #1a2740;
+}
+
+.dark .btn-primary {
+  background-color: var(--color-brand-500);
+}
+.dark .btn-primary:hover {
+  background-color: var(--color-brand-400);
+}
+
+.dark h1,
+.dark .text-brand-800 {
+  color: #e6edf8;
+}
+.dark .text-brand-700 {
+  color: #8fb0e0;
+}
+.dark .hover\:bg-brand-50:hover {
+  background-color: #1a2740;
+}
+.dark .hover\:text-brand-800:hover {
+  color: #ffffff;
+}
+
+/* El logo tiene fondo blanco: en modo nocturno va dentro de una pastilla clara */
+.dark .logo-tecnm {
+  background-color: #ffffff;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+}

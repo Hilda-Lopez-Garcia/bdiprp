@@ -9,10 +9,42 @@ const linkClass = ({ isActive }) =>
     isActive ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-800'
   }`;
 
+function temaInicial() {
+  try {
+    return localStorage.getItem('tema') === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+function BotonTema({ oscuro, onToggle }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="grid size-10 shrink-0 place-items-center rounded-lg text-brand-800 hover:bg-brand-50"
+      aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo nocturno'}
+      title={oscuro ? 'Modo claro' : 'Modo nocturno'}
+    >
+      {oscuro ? (
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
   const meta = useMeta();
   const [open, setOpen] = useState(false);
+  const [oscuro, setOscuro] = useState(temaInicial);
   const location = useLocation();
   const items = navItems(user?.rol);
   const loginLink = (
@@ -24,6 +56,17 @@ export default function Layout() {
 
   useEffect(() => setOpen(false), [location.pathname]);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', oscuro);
+    try {
+      localStorage.setItem('tema', oscuro ? 'dark' : 'light');
+    } catch {
+      /* sin almacenamiento: el tema solo dura esta sesión */
+    }
+  }, [oscuro]);
+
+  const alternarTema = () => setOscuro((v) => !v);
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 border-b-4 border-brand-700 bg-white shadow-sm">
@@ -32,7 +75,7 @@ export default function Layout() {
             <img
               src="/tecnm-logo.png"
               alt="Tecnológico Nacional de México"
-              className="h-9 w-auto shrink-0 sm:h-11"
+              className="logo-tecnm h-9 w-auto shrink-0 sm:h-11"
             />
             <span className="min-w-0 border-l border-slate-300 pl-3 leading-tight">
               <span className="block truncate text-sm font-semibold text-brand-800">Banco de Proyectos</span>
@@ -49,6 +92,7 @@ export default function Layout() {
           </nav>
 
           <div className="ml-auto hidden items-center gap-3 md:flex">
+            <BotonTema oscuro={oscuro} onToggle={alternarTema} />
             {user ? (
               <>
                 <div className="text-right leading-tight">
@@ -64,18 +108,21 @@ export default function Layout() {
             )}
           </div>
 
-          <button
-            type="button"
-            className="ml-auto grid size-10 shrink-0 place-items-center rounded-lg text-brand-800 hover:bg-brand-50 md:hidden"
-            aria-expanded={open}
-            aria-controls="menu-movil"
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
+          <div className="ml-auto flex items-center gap-1 md:hidden">
+            <BotonTema oscuro={oscuro} onToggle={alternarTema} />
+            <button
+              type="button"
+              className="grid size-10 shrink-0 place-items-center rounded-lg text-brand-800 hover:bg-brand-50"
+              aria-expanded={open}
+              aria-controls="menu-movil"
+              aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
+          </div>
         </div>
 
         {open && (
