@@ -14,6 +14,7 @@ import {
 } from '../domain/constants.js';
 import { HttpError } from '../utils/httpError.js';
 import { nextFolio } from './folio.js';
+import { avisarCambioEstado, avisarProyectoNuevo } from './notificaciones.js';
 
 const esInterno = (p) => p.tipo === TIPOS.INTERNO;
 const esExterno = (p) => p.tipo === TIPOS.EXTERNO;
@@ -221,6 +222,15 @@ export async function transition(projectId, accion, user, input = {}, client = p
     });
 
     // Fase 3: aquí se dispara la notificación por correo.
+    let aceptados = [];
+    if (accion === 'asignar') {
+      const filas = await tx.application.findMany({
+        where: { projectId: p.id, estado: EP.ACEPTADA },
+        select: { estudianteId: true },
+      });
+      aceptados = filas.map((f) => f.estudianteId);
+    }
+    avisarCambioEstado(actualizado, accion, aceptados);
     return actualizado;
   });
 }
@@ -241,6 +251,7 @@ export async function registerProject(data, user, client = prisma) {
         estadoNuevo: E.REGISTRADO,
       },
     });
+    avisarProyectoNuevo(proyecto, user);
     return proyecto;
   });
 }

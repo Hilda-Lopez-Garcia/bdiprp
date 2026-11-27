@@ -9,6 +9,7 @@ import { DEMO_NIP, DEMO_PASSWORD_EXTERNO } from '../src/domain/demoAccounts.js';
 import { validarCredencial } from '../src/services/credentials.js';
 import { registerProject, transition } from '../src/services/projectWorkflow.js';
 import { apply } from '../src/services/applications.js';
+process.env.AVISOS_DESACTIVADOS = '1';
 
 const D = env.dominioInstitucional;
 

@@ -3,6 +3,7 @@ import { prisma } from '../db.js';
 import { ESTADOS as E, ROLES as R } from '../domain/constants.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseCarreras } from './projectSerializer.js';
+import { avisarPostulacion } from './notificaciones.js';
 
 /**
  * Estados en los que el proyecto es visible para los alumnos y acepta
@@ -47,7 +48,9 @@ export async function apply(projectId, user, motivacion = null, client = prisma)
   const bloqueo = motivoNoPostulable(project, user, project.postulaciones);
   if (bloqueo) throw new HttpError(bloqueo.status, bloqueo.message);
 
-  return client.application.create({
+  const postulacion = await client.application.create({
     data: { projectId, estudianteId: user.id, motivacion: motivacion || null },
   });
+  avisarPostulacion(project, user);
+  return postulacion;
 }
