@@ -10,6 +10,8 @@ import ProjectDetailPage from './pages/ProjectDetailPage.jsx';
 import MyApplicationsPage from './pages/MyApplicationsPage.jsx';
 import VerifyPage from './pages/VerifyPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import MicrosoftCallbackPage from './pages/MicrosoftCallbackPage.jsx';
+import CompleteProfilePage from './pages/CompleteProfilePage.jsx';
 import { homePath } from './navigation.js';
 
 /** Exige sesión (y opcionalmente un rol). Sin sesión manda al login y luego regresa. */
@@ -22,10 +24,15 @@ function RequireAuth({ roles, children }) {
   return children;
 }
 
-/** Espera a saber si hay sesión antes de dibujar una página pública. */
+/**
+ * Espera a saber si hay sesión antes de dibujar la página. Un estudiante sin
+ * carrera (alta con Microsoft) va a "Completa tu perfil" antes que nada.
+ */
 function WaitAuth({ children }) {
-  const { loading } = useAuth();
-  return loading ? <FullPageLoader /> : children;
+  const { user, loading } = useAuth();
+  if (loading) return <FullPageLoader />;
+  if (user?.rol === 'estudiante' && !user.carrera) return <Navigate to="/completar-perfil" replace />;
+  return children;
 }
 
 function Home() {
@@ -50,6 +57,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<WaitAuth><LoginPage /></WaitAuth>} />
+      <Route path="/login/microsoft" element={<MicrosoftCallbackPage />} />
+      <Route path="/completar-perfil" element={<RequireAuth roles={['estudiante']}><CompleteProfilePage /></RequireAuth>} />
       <Route element={<WaitAuth><Layout /></WaitAuth>}>
         <Route index element={<Home />} />
 

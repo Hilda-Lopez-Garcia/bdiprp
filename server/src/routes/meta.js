@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
-import { env } from '../config/env.js';
+import { env, microsoftConfig } from '../config/env.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
   ROL_LABELS,
@@ -35,6 +35,8 @@ router.get('/', (_req, res) => {
       dominioInstitucional: env.dominioInstitucional,
       // Solo en modo demo se envían las cuentas de acceso rápido.
       cuentasDemo: env.demoMode ? DEMO_ACCOUNTS : null,
+      // El botón "Iniciar sesión con Microsoft" solo aparece si está configurado.
+      loginMicrosoft: microsoftConfig().habilitado,
     },
   });
 });

@@ -2,7 +2,20 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../db.js';
-import { env } from '../config/env.js';
+import { env, microsoftConfig } from '../config/env.js';
+import { CARRERAS, ROLES } from '../domain/constants.js';
+import {
+  COOKIE_MAX_AGE_MS,
+  COOKIE_PATH,
+  COOKIE_STATE,
+  canjearCodigo,
+  dominioPermitido,
+  hashInutilizable,
+  iniciarLogin,
+  leerCookie,
+  leerEstado,
+  matriculaDeCorreo,
+} from '../services/microsoftAuth.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import { publicUser } from '../services/projectSerializer.js';
 import {
@@ -69,6 +82,99 @@ router.post('/login', async (req, res) => {
 
 router.get('/me', requireAuth, (req, res) => {
   res.json({ data: publicUser(req.user) });
+});
+
+// ---------- Completar perfil: el estudiante elige su carrera una sola vez ----------
+
+const carreraSchema = z.object({
+  carrera: z.enum(CARRERAS, { message: 'Selecciona una carrera válida.' }),
+});
+
+router.patch('/me/carrera', requireAuth, async (req, res) => {
+  if (req.user.rol !== ROLES.ESTUDIANTE) {
+    throw new HttpError(403, 'Solo los estudiantes registran su carrera.');
+  }
+  const { carrera } = carreraSchema.parse(req.body ?? {});
+  // updateMany con carrera: null evita sobrescribir si dos peticiones llegan juntas.
+  const { count } = await prisma.user.updateMany({
+    where: { id: req.user.id, carrera: null },
+    data: { carrera },
+  });
+  if (count === 0) {
+    throw new HttpError(409, 'Tu carrera ya está registrada. Si es incorrecta, pide el cambio a tu jefatura.');
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  res.json({ data: publicUser(user) });
+});
+
+// ---------- Iniciar sesión con Microsoft (Entra ID) ----------
+
+const opcionesCookie = (req) => ({
+  httpOnly: true,
+  sameSite: 'lax', // Microsoft regresa con un GET de nivel superior: la cookie viaja
+  secure: req.secure,
+  path: COOKIE_PATH,
+});
+
+router.get('/microsoft', async (req, res) => {
+  if (!microsoftConfig().habilitado) {
+    throw new HttpError(404, 'El inicio de sesión con Microsoft no está configurado.');
+  }
+  const { url, cookie } = await iniciarLogin(req.query.from);
+  res.cookie(COOKIE_STATE, cookie, { ...opcionesCookie(req), maxAge: COOKIE_MAX_AGE_MS });
+  res.redirect(url);
+});
+
+router.get('/microsoft/callback', async (req, res) => {
+  const cfg = microsoftConfig();
+  const fallo = (codigo) => res.redirect(`${env.clientUrl}/login?error=${codigo}`);
+  if (!cfg.habilitado) return fallo('microsoft_no_configurado');
+
+  // La cookie de estado se usa una sola vez.
+  const estado = leerEstado(leerCookie(req, COOKIE_STATE));
+  res.clearCookie(COOKIE_STATE, opcionesCookie(req));
+
+  if (req.query.error) {
+    return fallo(req.query.error === 'access_denied' ? 'microsoft_cancelado' : 'microsoft_error');
+  }
+  if (!estado || typeof req.query.state !== 'string' || req.query.state !== estado.state) {
+    return fallo('sesion_expirada');
+  }
+  if (typeof req.query.code !== 'string' || !req.query.code) return fallo('microsoft_error');
+
+  let datos;
+  try {
+    datos = await canjearCodigo(req.query.code, estado);
+  } catch (e) {
+    console.error('[microsoft] no se pudo canjear el código:', e.errorCode || e.message);
+    return fallo('microsoft_error');
+  }
+
+  const { email, nombre } = datos;
+  if (!email || !dominioPermitido(email, cfg.allowedDomain)) return fallo('dominio_no_permitido');
+
+  let user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    // Solo los correos de alumno (L+matrícula@dominio) se dan de alta solos.
+    const matricula = matriculaDeCorreo(email, cfg.allowedDomain);
+    if (!matricula) return fallo('no_registrado');
+    user =
+      (await prisma.user.findUnique({ where: { matricula } })) ??
+      (await prisma.user.create({
+        data: {
+          nombre: nombre || matricula,
+          email,
+          matricula,
+          rol: ROLES.ESTUDIANTE,
+          passwordHash: await hashInutilizable(),
+        },
+      }));
+  }
+
+  // Mismo JWT que el login con NIP. Va en el fragmento (#): no llega a ningún servidor.
+  const fragmento = new URLSearchParams({ token: signToken(user) });
+  if (estado.from) fragmento.set('from', estado.from);
+  res.redirect(`${env.clientUrl}/login/microsoft#${fragmento}`);
 });
 
 export default router;

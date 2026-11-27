@@ -157,6 +157,24 @@ El seed crea 8 proyectos, uno o más en cada estado, avanzados con el mismo `pro
 - **Regla de carrera:** un estudiante solo ve en el catálogo los proyectos de su carrera y la API rechaza (403) postulaciones a proyectos de otra carrera.
 - **`DEMO_MODE=true`:** `GET /api/meta` incluye `cuentasDemo`. Sin la variable no se expone nada. En la Fase 3 también impedirá enviar correos reales.
 
+### Iniciar sesión con Microsoft (Entra ID, OpenID Connect)
+
+- **Variables:** `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT`, `MS_REDIRECT_URI`, `ALLOWED_EMAIL_DOMAIN`. Se leen con `microsoftConfig()` (`config/env.js`). Si falta cualquiera, `meta.loginMicrosoft` es `false`, el botón no aparece y `GET /api/auth/microsoft` responde 404.
+- **Flujo** (`services/microsoftAuth.js`, `@azure/msal-node`): código de autorización con PKCE S256, `state` y `nonce`. Los tres viajan en la cookie `ms_oauth` (httpOnly, SameSite=Lax, path `/api/auth/microsoft`, 10 min), firmada con un secreto derivado de `JWT_SECRET` que no sirve como sesión.
+- **Callback** (`GET /api/auth/microsoft/callback`):
+  1. Valida el `state` y borra la cookie.
+  2. MSAL canjea el código directamente en el endpoint de tokens (por TLS; MSAL-node no verifica la firma del `id_token`). El `nonce` **debe** pasarse a `acquireTokenByCode`: MSAL 7 lo compara con el claim del `id_token` y, si no se pasa, lanza `nonce_mismatch` siempre. `canjearCodigo` exige que el estado traiga `nonce`.
+  3. El correo (`email` o `preferred_username`) debe terminar en `@ALLOWED_EMAIL_DOMAIN`.
+  4. Busca al usuario por correo. Si no existe, solo se crea (rol `estudiante`, con matrícula, sin carrera) si el correo es `L+matrícula@dominio`; cualquier otro correo del dominio recibe `no_registrado`.
+  5. Emite el mismo JWT que `/login` y redirige a `CLIENT_URL/login/microsoft#token=…`. El frontend guarda el token y lo borra de la URL.
+- **Errores:** redirigen a `/login?error=<código>` (`dominio_no_permitido`, `no_registrado`, `sesion_expirada`, `microsoft_cancelado`, `microsoft_error`, `microsoft_no_configurado`); `LoginPage` los traduce.
+- **Cuentas creadas por Microsoft:** su `passwordHash` es el bcrypt de un valor aleatorio, así que solo pueden entrar con Microsoft hasta que se les asigne un NIP. El bloqueo por NIP no aplica al login con Microsoft.
+- **Completar perfil:** un estudiante sin carrera es enviado a `/completar-perfil` desde cualquier ruta. `PATCH /api/auth/me/carrera` la registra una sola vez (409 si ya tiene carrera).
+- **Requisitos de despliegue:**
+  - `MS_REDIRECT_URI` debe estar registrado igual en Entra ID y ser del mismo sitio desde el que se abre el botón; si no, la cookie del `state` no llega al callback.
+  - `CLIENT_URL` debe ser la URL pública del frontend.
+  - `MS_TENANT` debe ser el ID del tenant del instituto, no `common`.
+
 **Base de datos:** `npm run db:reset` hace `prisma db push` y corre el seed. El seed borra y recrea los datos, así que se puede repetir. No se usa `--force-reset`: si un cambio del schema exige borrar columnas, correr `npx prisma db push --force-reset` a mano dentro de `server/` (solo en desarrollo).
 
 ## Decisiones y supuestos

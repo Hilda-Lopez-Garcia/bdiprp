@@ -26,3 +26,19 @@ export const env = {
   },
   mailFrom: process.env.MAIL_FROM || 'Banco de Proyectos ITSAL <no-reply@itsal.test>',
 };
+
+/**
+ * Configuración de "Iniciar sesión con Microsoft" (Entra ID).
+ * Se lee en cada llamada; `habilitado` es false si falta cualquier variable,
+ * y en ese caso el botón se oculta y las rutas responden 404.
+ */
+export function microsoftConfig() {
+  const c = {
+    clientId: process.env.MS_CLIENT_ID || '',
+    clientSecret: process.env.MS_CLIENT_SECRET || '',
+    tenant: process.env.MS_TENANT || '',
+    redirectUri: process.env.MS_REDIRECT_URI || '',
+    allowedDomain: (process.env.ALLOWED_EMAIL_DOMAIN || '').trim().toLowerCase(),
+  };
+  return { ...c, habilitado: Object.values(c).every(Boolean) };
+}

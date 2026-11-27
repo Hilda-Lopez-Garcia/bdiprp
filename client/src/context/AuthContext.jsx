@@ -28,12 +28,28 @@ export function AuthProvider({ children }) {
     return u;
   }, []);
 
+  /** Guarda un token emitido por el servidor (login con Microsoft) y carga el usuario. */
+  const loginConToken = useCallback(async (token) => {
+    tokenStore.set(token);
+    try {
+      const u = await api('/auth/me');
+      setUser(u);
+      return u;
+    } catch (e) {
+      tokenStore.clear();
+      throw e;
+    }
+  }, []);
+
   const logout = useCallback(() => {
     tokenStore.clear();
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(
+    () => ({ user, loading, login, loginConToken, logout, setUser }),
+    [user, loading, login, loginConToken, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

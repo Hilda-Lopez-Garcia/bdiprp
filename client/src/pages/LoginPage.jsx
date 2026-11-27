@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMeta } from '../context/MetaContext.jsx';
 import { ErrorMessage, Spinner } from '../components/Feedback.jsx';
@@ -16,14 +16,39 @@ function usaNip(identificador, dominio) {
   return v.endsWith(`@${dominio}`);
 }
 
+// Errores que el servidor envía como /login?error=<código> tras el login con Microsoft.
+const ERRORES_MICROSOFT = {
+  dominio_no_permitido: 'Usa tu cuenta institucional de Microsoft para iniciar sesión.',
+  no_registrado: 'Tu cuenta no está registrada. Solicita el alta a la jefatura de tu departamento.',
+  sesion_expirada: 'El inicio de sesión tardó demasiado o se interrumpió. Inténtalo de nuevo.',
+  microsoft_cancelado: 'Cancelaste el inicio de sesión con Microsoft.',
+  microsoft_no_configurado: 'El inicio de sesión con Microsoft no está disponible. Usa tu matrícula y NIP.',
+  microsoft_error: 'No se pudo iniciar sesión con Microsoft. Inténtalo de nuevo o usa tu matrícula y NIP.',
+};
+
+function MicrosoftLogo() {
+  return (
+    <svg viewBox="0 0 21 21" className="size-5" aria-hidden="true">
+      <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+      <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+      <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+      <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const { user, login } = useAuth();
   const meta = useMeta();
   const navigate = useNavigate();
   const location = useLocation();
+  const [params] = useSearchParams();
   const [identificador, setIdentificador] = useState('');
   const [credencial, setCredencial] = useState('');
-  const [error, setError] = useState(null);
+  const codigoError = params.get('error');
+  const [error, setError] = useState(() =>
+    codigoError ? { message: ERRORES_MICROSOFT[codigoError] ?? ERRORES_MICROSOFT.microsoft_error } : null,
+  );
   const [enviando, setEnviando] = useState(false);
 
   const destino = (u) => location.state?.from || homePath(u.rol);
@@ -62,6 +87,24 @@ export default function LoginPage() {
       <section className="flex flex-1 items-start justify-center rounded-t-3xl bg-slate-50 px-4 py-8 lg:items-center lg:rounded-none">
         <div className="w-full max-w-sm">
           <h2 className="text-xl font-semibold">Iniciar sesión</h2>
+
+          {meta.loginMicrosoft && (
+            <>
+              <a
+                href={`/api/auth/microsoft${location.state?.from ? `?from=${encodeURIComponent(location.state.from)}` : ''}`}
+                className="btn btn-secondary mt-5 w-full gap-3"
+              >
+                <MicrosoftLogo />
+                Iniciar sesión con Microsoft
+              </a>
+              <div className="mt-5 flex items-center gap-3 text-xs text-slate-500">
+                <span className="h-px flex-1 bg-slate-200" />
+                o con tu matrícula y NIP
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+            </>
+          )}
+
           <form
             className="mt-5 space-y-4"
             onSubmit={(e) => {
